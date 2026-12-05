@@ -46,6 +46,13 @@ th{color:var(--mute);font-weight:600}
 td.t,th.t{text-align:left}
 tr:nth-child(-n+4) td:first-child{color:var(--pitch);font-weight:700}
 td.p{font:700 20px/1 Teko,Impact,sans-serif}
+.f{display:inline-block;width:17px;height:17px;border-radius:50%;font:700 10px/17px Barlow,sans-serif;color:#111;margin:0 1px;text-align:center}
+.fW{background:#ffe000}.fD{background:#888}.fL{background:#e5484d;color:#fff}
+.sm{color:var(--mute);font-size:12px;font-weight:400}
+.r b{font-weight:600}
+.motd{margin-top:16px}
+.h2h{display:flex;gap:8px;margin-bottom:8px}
+.h2h select{flex:1;min-width:0;padding:9px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit}
 tbody tr,.pc{cursor:pointer}
 .nm{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .lg{width:26px;height:26px;border-radius:50%;object-fit:contain;flex:none;display:inline-grid;place-items:center;font:700 11px/1 Barlow,sans-serif;color:#fff;background:#fff}
@@ -79,7 +86,7 @@ tbody tr,.pc{cursor:pointer}
 <body>
 <header><h1>EFOOTBALL 2026 S5</h1><div class="sub" id="sub"></div></header>
 <main>
-<div class="tabs"><button class="on" id="tM">Matches</button><button id="tT">Table</button><button id="tP">Players</button><button id="tR">Rules</button><button id="tK" hidden="">Knockout</button></div>
+<div class="tabs"><button class="on" id="tM">Matches</button><button id="tT">Table</button><button id="tS">Stats</button><button id="tP">Players</button><button id="tR">Rules</button><button id="tK" hidden="">Knockout</button></div>
 <div id="mv">
 <div class="days" id="days"></div>
 <div id="matches"></div>
@@ -96,7 +103,12 @@ tbody tr,.pc{cursor:pointer}
 </div>
 <div id="tv" hidden="">
 <h2>Points table</h2>
-<div class="tw"><table><thead><tr><th>#</th><th class="t">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody id="tbl"></tbody></table></div>
+<div class="tw"><table><thead><tr><th>#</th><th class="t">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr></thead><tbody id="tbl"></tbody></table></div>
+</div>
+<div id="sv" hidden>
+<h2>Top scorers</h2><div id="ts"></div>
+<h2>Records</h2><div id="rec"></div>
+<h2>Head to head</h2><div class="h2h"><select id="hA"></select><select id="hB"></select></div><div id="hr"></div>
 </div>
 <div id="pv" hidden="">
 <h2>Players</h2>
@@ -146,15 +158,16 @@ function render(){
   else if(r){sc=el('div','sc',r[0]+' – '+r[1]);if(r[0]>r[1])hn.classList.add('win');if(r[1]>r[0])an.classList.add('win')}
   else sc=el('div','sc vs','vs');
   m.append(hn,sc,an);mz.append(m)});
+ motd(D[day],day,mz);
  const T=S.teams.map((n,i)=>({n,i,P:0,W:0,D:0,L:0,F:0,A:0}));ST=T;
  D.forEach((d,i)=>d.forEach(([h,w],j)=>{const r=S.res[i+'-'+j];if(!r)return;const a=T[h],b=T[w];a.P++;b.P++;a.F+=r[0];a.A+=r[1];b.F+=r[1];b.A+=r[0];if(r[0]>r[1]){a.W++;b.L++}else if(r[1]>r[0]){b.W++;a.L++}else{a.D++;b.D++}}));
  T.forEach(t=>{t.Pts=t.W*3+t.D;t.GD=t.F-t.A});
  T.sort((x,y)=>y.Pts-x.Pts||y.GD-x.GD||y.F-x.F||x.n.localeCompare(y.n));
  const tb=$('tbl');tb.replaceChildren();
- T.forEach((t,i)=>{const tr=el('tr');[i+1,t.n,t.P,t.W,t.D,t.L,(t.GD>0?'+':'')+t.GD,t.Pts].forEach((v,x)=>tr.append(el('td',x===1?'t':x===7?'p':'',v)));tr.children[1].replaceChildren(nm(t.i));tr.onclick=()=>show(t.i);tb.append(tr)});
+ T.forEach((t,i)=>{const tr=el('tr');[i+1,t.n,t.P,t.W,t.D,t.L,(t.GD>0?'+':'')+t.GD,t.Pts].forEach((v,x)=>tr.append(el('td',x===1?'t':x===7?'p':'',v)));tr.children[1].replaceChildren(nm(t.i));tr.append(fm(t.i));tr.onclick=()=>show(t.i);tb.append(tr)});
  const pz=$('players');pz.replaceChildren();
  S.teams.forEach((n,i)=>{const c=el('div','pc');const bb=el('b');bb.append(nm(i));c.append(bb);const L=(((S.players||{})[i])||'').split(/[\n,]/).map(s=>s.trim()).filter(Boolean);if(!L.length)c.append(el('div','','—'));L.forEach(p=>c.append(el('div','',p)));const wn=(S.wa||{})[i];if(wn){const a=el('a','wa','💬 WhatsApp');a.href='https://wa.me/'+wn;a.target='_blank';a.rel='noopener';a.onclick=e=>e.stopPropagation();c.append(a)}c.onclick=()=>show(i);pz.append(c)});
- renderKO();$('tK').hidden=!(admin||S.ko.on);
+ renderKO();renderStats();$('tK').hidden=!(admin||S.ko.on);
 }
 function setupAdmin(art){
  admin=true;$('admin').classList.add('on');
@@ -186,7 +199,16 @@ function renderKO(){const kv=$('kv');kv.replaceChildren();const R=koRounds(),N=[
   else if(x){sc=el('div','sc',x[0]+' – '+x[1]);const wn=kw(r,j,p);if(wn!=null&&wn===p[0])hn.classList.add('win');if(wn!=null&&wn===p[1])an.classList.add('win')}else sc=el('div','sc vs','vs');
   m.append(hn,sc,an);kv.append(m)})});
  const L=R.length-1,ch=kw(L,0,R[L][0]);if(ch!=null){const c=el('p','fair');c.append('🏆 Champion: ',nm(ch));kv.append(c)}}
-const VW={M:'mv',T:'tv',K:'kv',P:'pv',R:'rv'};
+const VW={M:'mv',T:'tv',S:'sv',K:'kv',P:'pv',R:'rv'};
+function pn(i){const L=(((S.players||{})[i])||'').split(/[\n,]/).map(s=>s.trim()).filter(Boolean);return L[0]||S.teams[i]}
+function RW(p,l,v){const d=el('div','r'),s=el('div');s.append(el('b','',l));if(p!=null)s.append(el('small','sm',' '+S.teams[p]));d.append(s,el('span','',v));return d}
+function games(i){const G=[];sched().forEach((d,di)=>d.forEach(([h,w],j)=>{const r=S.res[di+'-'+j];if(r&&(h===i||w===i))G.push({o:h===i?w:h,me:h===i?r[0]:r[1],op:h===i?r[1]:r[0],t:'Day '+(di+1)})}));koRounds().forEach((rd,r)=>rd.forEach((p,j)=>{const x=S.ko.res[r+'-'+j];if(x&&p[0]!=null&&p[1]!=null&&(p[0]===i||p[1]===i)){const a=p[0]===i;G.push({o:a?p[1]:p[0],me:a?x[0]:x[1],op:a?x[1]:x[0],t:'Knockout'})}}));return G}
+function fm(i){const td=el('td');games(i).slice(-5).forEach(g=>{const k=g.me>g.op?'W':g.me<g.op?'L':'D';td.append(el('span','f f'+k,k))});return td}
+function motd(dm,di,mz){const R=[];dm.forEach(([h,w],j)=>{const r=S.res[di+'-'+j];if(r)R.push({h,w,r})});if(!R.length)return;const mm=[...R].sort((a,b)=>(b.r[0]+b.r[1])-(a.r[0]+a.r[1])||Math.abs(a.r[0]-a.r[1])-Math.abs(b.r[0]-b.r[1]))[0];let best=null;R.forEach(x=>[[x.h,x.r[0],x.r[1]],[x.w,x.r[1],x.r[0]]].forEach(([p,g,c])=>{const s=(g-c)*100+g;if(!best||s>best.s)best={p,g,c,s}}));const bx=el('div','motd');bx.append(RW(best.p,'⭐ Man of the Day: '+pn(best.p),best.g+'–'+best.c),RW(null,'🔥 Match of the Day: '+pn(mm.h)+' vs '+pn(mm.w),mm.r[0]+'–'+mm.r[1]));mz.append(bx)}
+function h2h(){const a=+$('hA').value,b=+$('hB').value,o=$('hr');o.replaceChildren();if(a===b){o.append(el('p','fair','Pick two different players.'));return}const G=games(a).filter(g=>g.o===b);if(!G.length){o.append(el('p','fair','They haven’t played each other yet.'));return}let w=0,d=0,l=0,f=0,c=0;G.forEach(g=>{f+=g.me;c+=g.op;if(g.me>g.op)w++;else if(g.me<g.op)l++;else d++});o.append(RW(null,pn(a)+' wins',w),RW(null,'Draws',d),RW(null,pn(b)+' wins',l),RW(null,'Goals',f+'–'+c));G.forEach(g=>o.append(RW(null,g.t,g.me+'–'+g.op)))}
+function renderStats(){const ts=$('ts'),rc=$('rec');ts.replaceChildren();rc.replaceChildren();if(!Object.keys(S.res).length){ts.append(el('p','fair','Stats will appear after the first results.'))}else{[...ST].sort((a,b)=>b.F-a.F||b.GD-a.GD).forEach((t,k)=>ts.append(RW(t.i,(k+1)+'. '+pn(t.i),t.F+' goals')));const pl=ST.filter(t=>t.P),bd=[...pl].sort((a,b)=>a.A-b.A||b.P-a.P)[0],mw=[...pl].sort((a,b)=>b.W-a.W||b.GD-a.GD)[0];let bw=null,hg=null;sched().forEach((d,di)=>d.forEach(([h,w],j)=>{const r=S.res[di+'-'+j];if(!r)return;const mg=Math.abs(r[0]-r[1]),tg=r[0]+r[1];if(!bw||mg>bw.mg)bw={mg,h,w,r,di};if(!hg||tg>hg.tg)hg={tg,h,w,r}}));rc.append(RW(bd.i,'🧱 Best defence: '+pn(bd.i),bd.A+' conceded'),RW(mw.i,'🏅 Most wins: '+pn(mw.i),mw.W+' wins'));if(bw&&bw.mg)rc.append(RW(null,'💥 Biggest win: '+pn(bw.h)+' vs '+pn(bw.w)+' (Day '+(bw.di+1)+')',bw.r[0]+'–'+bw.r[1]));rc.append(RW(null,'⚽ Most goals in a match: '+pn(hg.h)+' vs '+pn(hg.w),hg.r[0]+'–'+hg.r[1]))}
+ const A=$('hA'),B=$('hB'),va=A.value,vb=B.value;[A,B].forEach(s=>{s.replaceChildren();S.teams.forEach((n,i)=>{const op=el('option','',pn(i));op.value=i;s.append(op)})});A.value=va||'0';B.value=vb||'1';h2h()}
+$('hA').onchange=h2h;$('hB').onchange=h2h;
 const tab=v=>{Object.keys(VW).forEach(x=>{$('t'+x).className=x===v?'on':'';$(VW[x]).hidden=x!==v})};
 Object.keys(VW).forEach(x=>{$('t'+x).onclick=()=>tab(x)});
 render();
